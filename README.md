@@ -11,7 +11,8 @@
 .
 ├── frontend/                 Vue 3 + Vite + TypeScript 前端
 │   ├── src/views/WorkbenchView.vue|tsx  全部模块共享工作台
-│   ├── src/data/modules.ts              18个业务模块配置
+│   ├── src/data/modules.ts              业务模块配置
+│   ├── src/views/SoilReviewView.vue     测土筛选与配方采用页
 │   ├── src/api/              统一请求封装
 │   └── vite.config.ts        dev server 配置（open: false）
 ├── backend/                  FastAPI（Python） 后端
@@ -69,7 +70,10 @@ npm run dev
 | 农技交接 | `handover` | 交接单 | 交出人员、接班农技、遗留事项 |
 | 季末计划 | `seasonplan` | 季末计划 | 季度名称、耕种方案、植保方案 |
 | 产量记录 | `cropyield` | 产量记录 | 田块编号、实收产量、亩产公斤 |
-| 测土配方 | `soil` | 测土配方 | 采样日期、氮含量、磷含量 |
+| 测土配方 | `soil` | 测土配方 | 采样日期、氮含量、磷含量、田块编号、样本编号 |
+| 配方采用单 | `adoption` | 配方采用单 | 采用单号、田块编号、采用氮值、采用范围 |
+| 测土复查 | `recheck` | 测土复查单 | 复核单号、原采用单号、复测氮值、复核线 |
+| 采用履历 | `adoptionlog` | 采用履历 | 采用单号、动作、原采用依据 |
 
 ## 约定
 
@@ -77,3 +81,18 @@ npm run dev
 - 各模块的校验和状态流转位于对应的服务文件中。
 - 列表接口统一返回 `{ items, total, page, size }`，动作接口统一返回 `{ ok, message }`。
 - 状态流转只允许在 `app/services` 里改，路由层不做业务判断。
+
+## 测土采用与复查链路
+
+`/soil-review` 页面按 **田块编号 + 采样日期** 精确定位候选测土，不再按土壤类型模糊猜测。
+同名田块（同编号多条登记）、样本（同一样本多次采样）、历史用量（逐笔带采用单号）分开核实。
+
+- 采用单受理后采用依据固定为当时的测土值，是施肥岗唯一可追查的凭据。
+- 迟到复测超过复核线时，新申请必须先复核，不能借用旧值；已受理的原单可由主管放行，
+  在原采用范围内办完后，施肥确认回写复查台账，两处引用同一份采用依据。
+- 也可现场确认未施用、交回料袋后暂停原资格，并从原单发起复核，暂停期间实际用肥被拦截。
+- 实际用肥只从采用单进入（`POST /api/business/fertilize-submit`）；应答中断后按原编号恢复，
+  同一采用单不会新起一笔。`GET /api/business/soil-trace/{采用单号或施肥登记编号}` 分别返回
+  原采用凭据、实际施肥范围、需要复核的新结果。
+
+链路验收脚本：`cd backend && .venv/bin/python tests_soil_flow.py`（使用临时库，不碰运行数据）。

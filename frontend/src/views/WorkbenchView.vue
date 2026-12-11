@@ -217,12 +217,27 @@ const formattedResult = computed(() => {
   return JSON.stringify(crossResult.value, null, 2)
 })
 
+// 这些接口不按记录 id 取数：要么是全局台账，要么按田块编号/采用单号查询。
+const NO_ID_ENDPOINTS = ['dashboard', 'freeze', 'hold-plan', 'soil-recheck-ledger']
+const CODE_ENDPOINTS: Record<string, string> = {
+  'soil-revision': 'field_code',
+  'soil-trace': 'key',
+}
+
 async function fetchCrossData(endpoint: string) {
   errorMessage.value = ''
   try {
     const id = rows.value.length > 0 ? String(rows.value[0].id) : '1'
+    const first = rows.value[0] || {}
+    const code = String(
+      endpoint === 'soil-trace'
+        ? first['采用单号'] || first['登记编号'] || id
+        : first['田块编号'] || '',
+    )
     let url = `/api/business/${endpoint}`
-    if (!endpoint.includes('dashboard') && !endpoint.includes('freeze') && !endpoint.includes('hold-plan')) {
+    if (CODE_ENDPOINTS[endpoint]) {
+      url = `${url}?${CODE_ENDPOINTS[endpoint]}=${encodeURIComponent(code)}`
+    } else if (!NO_ID_ENDPOINTS.some((name) => endpoint.includes(name))) {
       url = `${url}/${id}`
     }
     const response = await request(url)

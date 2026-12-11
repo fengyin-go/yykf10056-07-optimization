@@ -28,20 +28,40 @@ class Store:
             )
 
     def connect(self):
-        return sqlite3.connect(self.path, timeout=10)
+        # 自己管事务：关闭 sqlite3 的隐式 BEGIN，避免读操作抢先占锁。
+        return sqlite3.connect(self.path, timeout=10, isolation_level=None)
 
     @contextmanager
     def edit(self, module):
+        with self.edit_many([module]) as records:
+            yield records[module]
+
+    @contextmanager
+    def edit_many(self, modules):
+        """一次事务里读写多个模块，保证采用单、施肥记录和复查台账同步落盘。
+
+        已经在事务里时复用同一个连接，避免嵌套事务互相等锁。
+        """
+        modules = list(dict.fromkeys(modules))
+        active = self.active.get()
+        if active is not None:
+            db, records = active
+            for module in modules:
+                records.setdefault(module, self.read(db, module))
+            yield records
+            return
         with closing(self.connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            records = self.read(db, module)
-            token = self.active.set((db, module, records))
+            records = {module: self.read(db, module) for module in modules}
+            token = self.active.set((db, records))
             try:
-                yield
-                db.execute(
-                    "UPDATE modules SET records=? WHERE name=?",
-                    (json.dumps(records, ensure_ascii=False), module),
-                )
+                yield records
+                # 内层事务可能把新模块加进 records，提交时一并落盘。
+                for module, rows in records.items():
+                    db.execute(
+                        "UPDATE modules SET records=? WHERE name=?",
+                        (json.dumps(rows, ensure_ascii=False), module),
+                    )
             finally:
                 self.active.reset(token)
 
@@ -58,8 +78,8 @@ class Store:
     def rows(self, module):
         active = self.active.get()
         if active:
-            db, current, records = active
-            return records if module == current else self.read(db, module)
+            db, records = active
+            return records[module] if module in records else self.read(db, module)
         with closing(self.connect()) as db:
             return self.read(db, module)
 

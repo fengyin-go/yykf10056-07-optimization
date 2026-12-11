@@ -3,4 +3,4 @@ from __future__ import annotations
 
 from app.routers import business, resource
 
-ROUTERS = [resource, business]
+ROUTERS = [business, resource]

@@ -251,3 +251,51 @@ h2 {
     max-height: 90dvh;
   }
 }
+
+/* 测土筛选与配方采用 */
+.soil-review h3 {
+  margin: 22px 0 10px;
+  font-size: 16px;
+}
+.review-note {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 8px 0;
+}
+.review-alert {
+  border-left: 4px solid #b45309;
+  background: #fff7ed;
+  color: #7c2d12;
+  padding: 10px 12px;
+  border-radius: 6px;
+  font-size: 13px;
+  margin: 10px 0;
+}
+.trace-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 12px;
+}
+.trace-card {
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px 14px;
+}
+.trace-card h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+.trace-card dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 10px;
+  font-size: 13px;
+}
+.trace-card dt {
+  color: var(--muted);
+}
+.trace-card dd {
+  margin: 0;
+}

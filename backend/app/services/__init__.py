@@ -22,6 +22,8 @@ from app.services.handover import HandoverService
 from app.services.seasonplan import SeasonplanService
 from app.services.cropyield import CropyieldService
 from app.services.soil import SoilService
+from app.services.adoption import AdoptionService
+from app.services.recheck import AdoptionLogService, RecheckService
 
 SERVICES: dict[str, BaseModuleService] = {
     "field": FieldService(),
@@ -44,6 +46,9 @@ SERVICES: dict[str, BaseModuleService] = {
     "seasonplan": SeasonplanService(),
     "cropyield": CropyieldService(),
     "soil": SoilService(),
+    "adoption": AdoptionService(),
+    "recheck": RecheckService(),
+    "adoptionlog": AdoptionLogService(),
 }
 
 

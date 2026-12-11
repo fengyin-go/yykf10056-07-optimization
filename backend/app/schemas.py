@@ -29,3 +29,22 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+    values: dict[str, Any] = Field(default_factory=dict)
+
+
+class ValuesPayload(BaseModel):
+    """只带参数的跨模块动作：暂停、放行、开具采用单。"""
+
+    values: dict[str, Any] = Field(default_factory=dict)
+    remark: str | None = None
+
+
+class FertilizePayload(BaseModel):
+    """施肥入口：采用单号 + 实际用肥信息，同一编号重复提交按恢复处理。"""
+
+    adoption_no: str = ""
+    values: dict[str, Any] = Field(default_factory=dict)
+
+    @property
+    def adoption_key(self) -> str:
+        return self.adoption_no or str(self.values.get("采用单号") or "")

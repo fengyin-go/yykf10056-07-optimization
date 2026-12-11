@@ -15,22 +15,34 @@ class FieldService(BaseModuleService):
     ACTION_RULES = {"登记田块": "已确认", "提交确认": "待确认", "撤回记录": "已撤回"}
     NEGATIVE_ACTIONS = ["撤回记录"]
 
-    def match_soil_data(self, field_id: int) -> dict:
-        """地块登记 → 土壤检测匹配：根据土壤类型查找对应测土数据。"""
+    def match_soil_data(self, field_id: int, sample_date: str | None = None) -> dict:
+        """地块登记 → 土壤检测匹配：按田块编号和采样日期定位，不再按土壤类型猜测。"""
+        from app.services import soilflow
         from app.store import store
         field = store.find(self.MODULE, field_id)
         if not field:
             return {"ok": False, "error": f"田块 {field_id} 不存在"}
-        soil_type = field.get("土壤类型", "")
-        soils = store.rows("soil")
-        matched = [s for s in soils if soil_type.casefold() in (s.get("登记编号", "").casefold())]
+        field_code = field.get("田块编号", "")
+        regs = soilflow.field_registrations(field_code)
+        soils = soilflow.soil_rows(field_code, sample_date)
+        usage = soilflow.history_usage(field_code)
         return {
             "ok": True,
-            "field_code": field.get("田块编号"),
-            "soil_type": soil_type,
+            "field_code": field_code,
+            "field_id": field.get("id"),
+            "soil_type": field.get("土壤类型"),
             "area": field.get("面积亩"),
-            "matched_soil_count": len(matched),
-            "soil_records": matched[:5],
+            "sample_date": sample_date,
+            "same_name_count": len(regs),
+            "same_name_registrations": regs,
+            "same_name_note": (
+                f"田块编号 {field_code} 有 {len(regs)} 条同名登记，定位测土时按田块编号精确匹配"
+                if len(regs) > 1 else "田块编号唯一"
+            ),
+            "matched_soil_count": len(soils),
+            "soil_records": soils,
+            "samples": soilflow.sample_units(soils),
+            "history_usage": usage,
         }
 
     def match_water_sources(self, field_id: int) -> dict:

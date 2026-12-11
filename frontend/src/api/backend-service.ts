@@ -82,6 +82,17 @@ export const CROSS_MODULE_MAP: Record<string, Array<{ label: string; endpoint: s
     { label: '土壤检测匹配', endpoint: 'field-soil' },
     { label: '灌溉水源匹配', endpoint: 'field-water' },
   ],
+  soil: [
+    { label: '复查版本判断', endpoint: 'soil-revision' },
+    { label: '复查台账', endpoint: 'soil-recheck-ledger' },
+  ],
+  adoption: [
+    { label: '原编号追溯', endpoint: 'soil-trace' },
+    { label: '复查台账', endpoint: 'soil-recheck-ledger' },
+  ],
+  recheck: [
+    { label: '复查台账', endpoint: 'soil-recheck-ledger' },
+  ],
   seed: [
     { label: '种植计划关联', endpoint: 'seed-seaplan' },
   ],
